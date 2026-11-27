@@ -21,7 +21,8 @@ import '../../core/liturgical/fast_level.dart';
 /// day is told apart twice: its tile is tinted in the fast's colour and it
 /// carries the fast's icon under the numeral (fish, oil and wine, fast,
 /// ajunare); a day without fast has neither. Not colour alone, not a
-/// 4-pixel dot: the old grid's mistake. The legend names the icons.
+/// 4-pixel dot: the old grid's mistake. The legend names the fast icons;
+/// a plain tile needs no entry.
 ///
 /// Returns the day the user picked, or null if they dismissed it.
 Future<DateTime?> showMonthGrid(
@@ -318,7 +319,6 @@ class _Legend extends StatelessWidget {
           runSpacing: 8,
           children: <Widget>[
             for (final FastLevel l in const <FastLevel>[
-              FastLevel.none,
               FastLevel.fish,
               FastLevel.wineOil,
               FastLevel.fast,
@@ -363,12 +363,9 @@ class _FastLegendItem extends StatelessWidget {
             borderRadius: TroitaRadius.smallAll,
             border: Border.all(color: TroitaColors.border),
           ),
-          // A day without fast has a plain tile and no icon, as in the grid.
-          child: level == FastLevel.none
-              ? null
-              : Icon(fastLevelIcon(level),
-                  size: 16,
-                  color: strict ? TroitaTokens.bStrictFg : fastLevelColor(level)),
+          child: Icon(fastLevelIcon(level),
+              size: 16,
+              color: strict ? TroitaTokens.bStrictFg : fastLevelColor(level)),
         ),
         const SizedBox(width: 6),
         Text(level.shortLabel,
