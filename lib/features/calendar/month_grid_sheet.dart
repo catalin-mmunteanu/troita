@@ -4,7 +4,9 @@ import 'package:intl/intl.dart';
 import '../../app/app_scope.dart';
 import '../../app/app_state.dart';
 import '../../app/theme.dart';
+import '../../app/design_tokens.dart';
 import '../../core/data/day_repository.dart';
+import '../../core/liturgical/fast_level.dart';
 
 /// A month-at-a-glance grid, opened by tapping the month name in the calendar
 /// header.
@@ -13,10 +15,13 @@ import '../../core/data/day_repository.dart';
 /// readable at arm's length. But a list cannot answer "which Sunday is the
 /// 20th" or "how far is it to Crăciun" without scrolling, and that is the
 /// question a wall calendar answers instantly. So the grid exists as a lookup,
-/// not as a reading surface: numerals only, large, coloured by rank. No feast
-/// names, no fasting dots. Every pixel that would go to secondary information
-/// goes to the numeral instead, which is why the grid can afford 22pt here
-/// where the old full-time grid was stuck at 14.
+/// not as a reading surface: large numerals coloured by rank, no feast names.
+///
+/// Each day is a tile with its own border, so the days read as days. A fast
+/// day is told apart twice: its tile is tinted in the fast's colour and it
+/// carries the fast's icon under the numeral (fish, oil and wine, fast,
+/// ajunare); a day without fast has neither. Not colour alone, not a
+/// 4-pixel dot: the old grid's mistake. The legend names the icons.
 ///
 /// Returns the day the user picked, or null if they dismissed it.
 Future<DateTime?> showMonthGrid(
@@ -166,7 +171,7 @@ class _MonthGridSheetState extends State<_MonthGridSheet> {
                 _shift(v < 0 ? 1 : -1);
               },
               child: SizedBox(
-              height: (cells ~/ 7) * _cellHeight + (cells ~/ 7 - 1) * 2,
+              height: (cells ~/ 7) * _cellHeight + (cells ~/ 7 - 1) * 4,
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : GridView.builder(
@@ -175,8 +180,8 @@ class _MonthGridSheetState extends State<_MonthGridSheet> {
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 7,
-                        mainAxisSpacing: 2,
-                        crossAxisSpacing: 2,
+                        mainAxisSpacing: 4,
+                        crossAxisSpacing: 4,
                         mainAxisExtent: _cellHeight,
                       ),
                       itemCount: cells,
@@ -208,9 +213,18 @@ class _MonthGridSheetState extends State<_MonthGridSheet> {
 
 const List<String> _weekdays = <String>['Lu', 'Ma', 'Mi', 'Jo', 'Vi', 'Sâ', 'Du'];
 
-/// Comfortably above the 44pt minimum target, and tall enough for a 22pt
-/// numeral without the six-row months pushing the sheet off-screen.
-const double _cellHeight = 52;
+/// Comfortably above the 44pt minimum target, tall enough for a 22pt numeral
+/// over the fast's icon, without six-row months pushing the sheet off-screen.
+const double _cellHeight = 62;
+
+/// The tile behind a day: tinted for a fast, plain otherwise.
+Color _tileColor(FastLevel level) => switch (level) {
+      FastLevel.none => TroitaColors.surface,
+      FastLevel.fish => TroitaTokens.bFishBg,
+      FastLevel.wineOil => TroitaTokens.bOilBg,
+      FastLevel.fast => const Color(0xFFEFE5EC),
+      FastLevel.strict => TroitaTokens.bStrictBg,
+    };
 
 class _DayCell extends StatelessWidget {
   const _DayCell({
@@ -227,35 +241,59 @@ class _DayCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final FastLevel fast = entry?.liturgical.fastLevel ?? FastLevel.none;
+    final bool strict = fast == FastLevel.strict;
     // Until the month loads, days read as ordinary rather than flickering from
     // black to red a frame later.
-    final Color colour = entry == null
-        ? TroitaColors.calendarInk
-        : calendarDayColor(
-            rank: entry!.rank,
-            isSunday: entry!.isSunday,
-            inMonth: true,
-          );
+    final Color colour = strict
+        ? TroitaTokens.bStrictFg
+        : entry == null
+            ? TroitaColors.calendarInk
+            : calendarDayColor(
+                rank: entry!.rank,
+                isSunday: entry!.isSunday,
+                inMonth: true,
+              );
+    final Color iconColour =
+        strict ? TroitaTokens.bStrictFg : fastLevelColor(fast);
 
-    return Material(
-      color: isToday ? TroitaColors.accentSurface : Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: TroitaRadius.smallAll,
-        side: isToday
-            ? const BorderSide(color: TroitaColors.burgundy, width: 1.5)
-            : BorderSide.none,
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: TroitaRadius.smallAll,
-        child: Center(
-          child: Text(
-            '${date.day}',
-            style: TroitaCalendarText.numeral.copyWith(
-              fontSize: 22,
-              fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
-              color: colour,
-            ),
+    return Semantics(
+      button: true,
+      label: '${date.day} ${DateFormat('MMMM', 'ro').format(date)}, '
+          '${fast.label}${isToday ? ', azi' : ''}',
+      excludeSemantics: true,
+      child: Material(
+        color: _tileColor(fast),
+        shape: RoundedRectangleBorder(
+          borderRadius: TroitaRadius.smallAll,
+          side: isToday
+              ? const BorderSide(color: TroitaColors.burgundy, width: 2.5)
+              : const BorderSide(color: TroitaColors.border),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: TroitaRadius.smallAll,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Text(
+                '${date.day}',
+                textScaler: TextScaler.noScaling,
+                style: TroitaCalendarText.numeral.copyWith(
+                  fontSize: 22,
+                  height: 1.1,
+                  fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
+                  color: colour,
+                ),
+              ),
+              const SizedBox(height: 3),
+              SizedBox(
+                height: 18,
+                child: fast == FastLevel.none
+                    ? null
+                    : Icon(fastLevelIcon(fast), size: 18, color: iconColour),
+              ),
+            ],
           ),
         ),
       ),
@@ -271,13 +309,71 @@ class _Legend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: TroitaSpacing.gap,
-      runSpacing: 4,
-      children: const <Widget>[
-        _LegendItem(colour: TroitaColors.feastRed, label: 'Cruce roșie · duminici'),
-        _LegendItem(colour: TroitaColors.feastBlue, label: 'Cruce albastră'),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 14,
+          runSpacing: 8,
+          children: <Widget>[
+            for (final FastLevel l in const <FastLevel>[
+              FastLevel.none,
+              FastLevel.fish,
+              FastLevel.wineOil,
+              FastLevel.fast,
+              FastLevel.strict,
+            ])
+              _FastLegendItem(level: l),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const Wrap(
+          alignment: WrapAlignment.center,
+          spacing: TroitaSpacing.gap,
+          runSpacing: 4,
+          children: <Widget>[
+            _LegendItem(
+                colour: TroitaColors.feastRed, label: 'Cruce roșie · duminici'),
+            _LegendItem(colour: TroitaColors.feastBlue, label: 'Cruce albastră'),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// A small tile like the grid's, and the fast's short name.
+class _FastLegendItem extends StatelessWidget {
+  const _FastLegendItem({required this.level});
+
+  final FastLevel level;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool strict = level == FastLevel.strict;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Container(
+          width: 26,
+          height: 26,
+          decoration: BoxDecoration(
+            color: _tileColor(level),
+            borderRadius: TroitaRadius.smallAll,
+            border: Border.all(color: TroitaColors.border),
+          ),
+          // A day without fast has a plain tile and no icon, as in the grid.
+          child: level == FastLevel.none
+              ? null
+              : Icon(fastLevelIcon(level),
+                  size: 16,
+                  color: strict ? TroitaTokens.bStrictFg : fastLevelColor(level)),
+        ),
+        const SizedBox(width: 6),
+        Text(level.shortLabel,
+            style: const TextStyle(
+                fontSize: 14, fontWeight: FontWeight.w600, color: TroitaColors.ink)),
       ],
     );
   }
@@ -299,7 +395,7 @@ class _LegendItem extends StatelessWidget {
                 color: colour, fontWeight: FontWeight.w900, fontSize: 14)),
         const SizedBox(width: 5),
         Text(label,
-            style: const TextStyle(fontSize: 12, color: TroitaColors.muted)),
+            style: const TextStyle(fontSize: 13, color: TroitaColors.muted)),
       ],
     );
   }
