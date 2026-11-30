@@ -4,7 +4,7 @@ import 'package:troita/app/site_links.dart';
 void main() {
   test('a day has the address of its place on its month page', () {
     expect(SiteLinks.day(DateTime(2026, 11, 21)),
-        'https://www.troita.ro/calendar-ortodox/2026/noiembrie#ziua-21');
+        'https://troita.ro/calendar-ortodox/2026/noiembrie#ziua-21');
   });
 
   test('links back to a day, a month and today', () {

@@ -6,7 +6,10 @@
 /// troita.ro/.well-known/assetlinks.json). Keep these paths in step with the
 /// site's routes (troita-web: src/app/).
 abstract final class SiteLinks {
-  static const String base = 'https://www.troita.ro';
+  /// The host the site is served from; www.troita.ro redirects here.
+  static const String base = 'https://troita.ro';
+
+  /// Both still parse: links shared before the switch say www.
   static const Set<String> hosts = <String>{'www.troita.ro', 'troita.ro'};
 
   static const List<String> months = <String>[
