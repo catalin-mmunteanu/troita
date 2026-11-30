@@ -58,15 +58,17 @@
             </intent-filter>
             <!-- Android App Links: troita.ro pages for a day, a month or a fast
                  open here when the app is installed. Verified against
-                 https://www.troita.ro/.well-known/assetlinks.json, which needs
+                 https://troita.ro/.well-known/assetlinks.json, which needs
                  the release signing key's SHA-256 (troita-web: site.ts,
-                 APP_LINKS). Until then Android asks, or opens the browser. -->
+                 APP_LINKS). Until then Android asks, or opens the browser.
+                 troita.ro only: www.troita.ro redirects, so its assetlinks
+                 cannot verify, and on Android 11 and older one host that
+                 fails verification fails them all. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
-                <data android:host="www.troita.ro" />
                 <data android:host="troita.ro" />
                 <data android:pathPrefix="/calendar-ortodox" />
                 <data android:pathPrefix="/posturi" />

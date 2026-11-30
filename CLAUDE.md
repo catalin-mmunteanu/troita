@@ -11,7 +11,7 @@ from Profil and from a day's Hramuri card: `ChurchesMapPage`). It also owns the 
 pipeline (`tool/`) that builds the seed database the app ships.
 
 It has a sister repo, **troita-web** (`catalin-mmunteanu/troita-web`, Next.js,
-www.troita.ro). The site is the app's portal *and* a free calendar in its own
+troita.ro). The site is the app's portal *and* a free calendar in its own
 right. The two must stay cohesive: same data, same fasting rules, same design,
 same words. When you change something here that the site also shows, say what
 the site needs (or check troita-web).
@@ -170,7 +170,7 @@ the site needs (or check troita-web).
 ## App ↔ site links
 
 - One URL scheme, in `lib/app/site_links.dart`: a day is
-  `https://www.troita.ro/calendar-ortodox/<an>/<luna>#ziua-<zi>`; also `/azi`,
+  `https://troita.ro/calendar-ortodox/<an>/<luna>#ziua-<zi>` (www redirects to troita.ro); also `/azi`,
   `/posturi/...`. Keep it in step with troita-web's routes.
 - Android App Links: autoVerify intent filter in `AndroidManifest.xml`; the site
   serves `/.well-known/assetlinks.json`, which stays empty until the release
